@@ -48,7 +48,7 @@ Always run the coordinator file last. Running `private_matches` on its own lets 
 - Everyone registers a name, an office and optionally what they like, which only the coordinator and the person buying their gift can see. Each gets a private code. The browser saves it with their name, but they should keep a copy for other devices.
 - Each office has its own draw and needs at least two people. An office with nobody is skipped.
 - The coordinator taps **سد التسجيل** to close registration, then **انسخ القائمة للگروب** to post the names and ask everyone to confirm them. They tick each person they have verified and use **تعديل** to fix or remove entries. While registration is closed, only the coordinator can change the list.
-- The coordinator taps **سوّي القرعة** to draw. Unverified people trigger a reminder but don't block it.
+- The coordinator taps **سوّي القرعة** to draw. The draw stays blocked until everyone on the list is verified or removed.
 - After the draw, the coordinator sees who hasn't opened their result, but never who got whom.
 - **إلغاء القرعة** cancels the draw and erases every match, including ones people have seen. Names and codes stay. Tell everyone before drawing again.
 - Everyone signs in again and taps **منو طلعلي؟**. If several people registered in the same browser, they pick their name first. The result says whose match it is.

@@ -218,6 +218,7 @@ function message(error) {
     case "draw_closed": return "أحد سبقك وسوّى القرعة.";
     case "coordinator_required": return "هذا الشي بس للمنظّم.";
     case "registration_closed": return "التسجيل مسدود. احچي ويه المنظّم.";
+    case "not_verified": return "أكو أسماء بعدك ما تأكّدت منها. أشّر عليها أو احذفها قبل القرعة.";
     case "pair_left": return "ما يصير نحذفه، لأن بمكتبه شخصين بس. الغي القرعة وعدّل القائمة.";
     case "office_in_use": return "ما تگدر تشيل مكتب بيه ناس مسجّلين.";
     case "invalid_offices": return "اكتب من مكتب واحد إلى ١٢ مكتب، وكل اسم ٢٤ حرف أو أقل.";
@@ -237,7 +238,7 @@ async function run(task, output = "work-error") {
     await task();
   } catch (error) {
     if (!example && ["roster_changed", "too_few", "office_too_small", "draw_closed",
-      "registration_closed", "not_drawn"].includes(error.message)) {
+      "registration_closed", "not_drawn", "not_verified"].includes(error.message)) {
       output = "work-error";
       $("manage").close();
       $("settings").close();
@@ -558,11 +559,14 @@ function renderRoster() {
   }));
   $("draw").hidden = !coordinator;
   $("coordinator-only").hidden = coordinator;
-  $("draw").disabled = !people.length || singletonOffices.length > 0;
+  const unverified = managing() && people.some(p => !p.checked);
+  $("draw").disabled = !people.length || singletonOffices.length > 0 || unverified;
   if (singletonOffices.length) {
     $("hint").textContent = singletonOffices.length === 1
       ? `بمكتب ${singletonOffices[0]} أكو شخص واحد بس. ضيف شخص ثاني من نفس المكتب حتى نكدر نسوّي القرعة.`
       : `بهاي المكاتب أكو شخص واحد بس: ${singletonOffices.join("، ")}. نحتاج شخص ثاني بكل واحد حتى نسوّي القرعة.`;
+  } else if (unverified) {
+    $("hint").textContent = "أشّر على كل الأسماء اللي تأكّدت منها، واحذف الباقي، حتى تگدر تسوّي القرعة.";
   } else {
     $("hint").textContent = people.length
       ? "كل واحد ينطي هدية وياخذ هدية من نفس مكتبه، ومحد يطلع له اسمه."
@@ -657,10 +661,8 @@ $("draw").onclick = () => {
   const explanation = example
     ? "هاي تجربة بس. بالقرعة الحقيقية بس المنظّم يگدر يسوّيها."
     : "تأكّد من الأسماء والمكاتب قبل ما تكمّل. كل واحد يشوف بس منو طلعله برمزه الخاص.";
-  const unchecked = example ? 0 : people.filter(p => !p.checked).length;
-  const reminder = unchecked ? ` بعدك ما تأكّدت من ${unchecked.toLocaleString("ar-IQ")}.` : "";
   confirmAction("draw", example ? "نجرّب القرعة؟" : "متأكّد تريد تسوّي القرعة؟",
-    `عدد المشاركين ${count}.${reminder} كل مكتب إله قرعته الخاصة. ${explanation}`,
+    `عدد المشاركين ${count}. كل مكتب إله قرعته الخاصة. ${explanation}`,
     example ? "إي، نجرّب" : "إي، متأكّد", async () => {
       if (example) {
         exampleMatch = sampleDraw(people);

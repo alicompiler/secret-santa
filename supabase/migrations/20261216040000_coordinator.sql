@@ -191,6 +191,9 @@ begin
   if exists (select office from santa.participants group by office having count(*) = 1) then
     raise exception 'office_too_small';
   end if;
+  if exists (select 1 from santa.participants where not checked) then
+    raise exception 'not_verified';
+  end if;
 
   -- Each office has its own random order. The last giver gets the first name.
   with assignments as (

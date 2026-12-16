@@ -143,7 +143,7 @@ test("shared password flow and live RPC boundaries", async t => {
       assert.ok(loggedIn);
       if (name === "santa_join") {
         assert.deepEqual(Object.keys(args).sort(), ["p_name", "p_office", "p_wish"]);
-        people.push({ id: String(people.length), name: args.p_name, office: args.p_office });
+        people.push({ id: String(people.length), name: args.p_name, office: args.p_office, checked: true });
         return { data: { workshop: { people, drawn, coordinator: role === "coordinator@example.com" }, code: "1234567890ABCDEF000" + people.length } };
       } else if (name === "santa_confirm_draw") {
         assert.equal(role, "coordinator@example.com");
@@ -312,10 +312,14 @@ test("coordinator tools appear only for the coordinator", async t => {
   $("password").value = "x";
   await submit("login-form");
   assert.equal($("tools").hidden, false);
+  // One unverified person blocks the draw.
+  assert.equal($("draw").disabled, true);
+  assert.match($("hint").textContent, /أشّر/);
   $("people").querySelector("input").click();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual({ ...last()[1] }, { p_id: "1", p_checked: true });
   assert.equal($("people").querySelector("input").checked, true);
+  assert.equal($("draw").disabled, false);
   await click("toggle-registration");
   assert.equal(state.registration_open, false);
   assert.equal($("register").hidden, false);

@@ -8,6 +8,8 @@ const { PGlite } = require("@electric-sql/pglite");
 const brief = ({ coordinator, registration_open, drawn, people }) =>
   ({ coordinator, registration_open, drawn, people });
 
+const verifyAll = db => db.exec(`reset role; update santa.participants set checked = true; set role authenticated`);
+
 async function database(t) {
   const db = new PGlite();
   t.after(() => db.close());
@@ -47,6 +49,7 @@ test("one SQL Editor upgrade fixes email-era registration and safely runs twice"
   assert.match(entry.code, /^[A-F0-9]{20}$/);
   const ids = entry.workshop.people.map(p => p.id);
   await db.exec(`set test.jwt = '{"email":"coordinator@example.com"}'`);
+  await verifyAll(db);
   await query("select public.santa_confirm_draw($1::uuid[]) result", [ids]);
   await db.exec("reset role");
   await db.exec(repair);
@@ -151,6 +154,8 @@ test("only the two logins can manage a single, immutable exchange, and only the 
   await assert.rejects(draw(ids.slice(1)), /roster_changed/);
   await assert.rejects(draw([...ids.slice(1), ids[1]]), /roster_changed/);
   await assert.rejects(reveal(codes.get(ids[0])), /not_drawn/);
+  await assert.rejects(draw(ids), /not_verified/);
+  await verifyAll(db);
   const drawn = await draw(ids);
   assert.equal(drawn.drawn, true);
   assert.deepEqual(Object.keys(drawn.people[0]).sort(), ["checked", "id", "name", "office", "seen", "wish"]);
@@ -193,6 +198,7 @@ test("a single participating office with two employees gets a reciprocal pair", 
   }
   const { people } = await query("select public.santa_workshop() result");
   const ids = people.map(person => person.id);
+  await verifyAll(db);
   await query("select public.santa_confirm_draw($1::uuid[]) result", [ids]);
   for (let i = 0; i < 2; i++) {
     const recipient = await query("select public.santa_my_match($1) result", [codes.get(people[i].name)]);
@@ -238,6 +244,9 @@ test("coordinator tools verify, edit, close registration, replace codes and canc
   assert.equal(find(await call("edit", id("A"), " A  Fixed ", "اليرموك", ""), "A Fixed").id, id("A"));
   await assert.rejects(call("cancel_draw"), /not_drawn/);
 
+  await call("check", id("B"), true);
+  await assert.rejects(call("confirm_draw", ids), /not_verified/);
+  await call("check", id("C"), true);
   await call("confirm_draw", ids);
   await as("santa");
   assert.equal((await call("my_match", codes.A)).giver.name, "A Fixed");
@@ -289,6 +298,7 @@ test("settings, gift ideas, leavers and a new season", async t => {
   assert.equal(state.people.length, 5);
   const id = name => state.people.find(p => p.name === name).id;
 
+  await verifyAll(db);
   await call("confirm_draw", state.people.map(p => p.id));
   const matches = {};
   for (const name in codes) matches[name] = await call("my_match", codes[name]);
