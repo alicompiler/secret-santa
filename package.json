@@ -2,6 +2,7 @@
   "name": "office-secret-santa",
   "private": true,
   "scripts": {
+    "setup": "node supabase/setup.mjs",
     "test": "node --test tests/*.test.cjs"
   },
   "devDependencies": {
