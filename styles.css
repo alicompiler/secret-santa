@@ -16,7 +16,7 @@
 body, h1, h2, p, ul { margin: 0 }
 h1, h2 { font: 400 2rem/1.32 var(--display); text-wrap: balance }
 p { color: var(--muted) }
-button, input { color: inherit; font: inherit }
+button, input, select, textarea { color: inherit; font: inherit }
 button {
   display: inline-flex;
   align-items: center;
@@ -118,7 +118,7 @@ main {
   text-shadow: 0 2px #f2d8c7;
 }
 form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; margin-top: 26px }
-input:not([type=radio]), fieldset span {
+input:not([type=radio], [type=checkbox]), select, textarea, fieldset span {
   border: 1.5px solid #d4d6d7;
   background: white;
   height: 52px;
@@ -169,6 +169,10 @@ header h1 { display: flex; gap: 12px; align-items: center; font-size: 2.45rem; t
 header img { width: 43px }
 .exit { flex-shrink: 0; background: #0d2554aa; border: 1px solid #ffffff88; padding-inline: 18px }
 .exit:hover { background: #0d2554 }
+#event { white-space: pre-line; overflow-wrap: anywhere }
+header .actions { margin: 0; flex-wrap: nowrap }
+header .actions button { flex: none; background: #0d2554aa; border: 1px solid #ffffff88 }
+#wish-box { margin-bottom: 18px; overflow-wrap: anywhere }
 .banner, #work-error:not(:empty) {
   padding: 12px 20px;
   background: #ffecbc;
@@ -181,13 +185,18 @@ header img { width: 43px }
 #complete { grid-template-columns: minmax(0, 448px); justify-content: center }
 .panels h2 { margin: 4px 0 10px }
 label, legend { display: block; font-weight: 600; font-size: .94rem }
-label input { display: block; margin-top: 6px }
+textarea { height: auto; padding-block: 10px; resize: vertical }
+label input, label select, label textarea { display: block; margin-top: 6px }
+.check { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; cursor: pointer }
+.check input { margin: 0; width: 20px; height: 20px; accent-color: var(--green) }
 #forget-code { margin-top: 10px; color: var(--muted); font-size: .88rem; text-decoration: underline }
 #ticket-storage { margin-bottom: 8px }
-fieldset { min-width: 0; padding: 0; margin: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+fieldset { min-width: 0; padding: 0; margin: 0; border: 0 }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); gap: 12px }
+.fields { display: grid; gap: 17px }
 legend { padding: 0; margin-bottom: 6px }
 fieldset input { position: absolute; opacity: 0 }
-fieldset span { display: grid; place-items: center; cursor: pointer; font-size: 1.13rem }
+fieldset span { height: auto; min-height: 52px; text-align: center; overflow-wrap: anywhere; display: grid; place-items: center; cursor: pointer; font-size: 1.13rem }
 fieldset input:checked + span { background: #e1f5e9; border-color: var(--green); color: var(--green); box-shadow: inset 0 0 0 1px }
 fieldset input:focus-visible + span { outline: 3px solid #338dcc; outline-offset: 2px }
 .roster { display: flex; flex-direction: column }
@@ -203,6 +212,14 @@ li bdi { flex: 1; text-align: right; font-weight: 600 }
 li span { color: var(--muted) }
 li button { color: var(--muted); font-size: 1.45rem; font-weight: 500; width: 40px; padding: 0 }
 li button:hover { color: var(--red) }
+li input { flex-shrink: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--green); cursor: pointer }
+li button.text { width: auto; font-size: .9rem; padding: 0 8px; color: var(--green) }
+li .seen { color: var(--green); font-weight: 600 }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 }
+.actions button { flex: 1 1 auto; border: 1.5px solid #d4d6d7; background: white; font-size: .92rem }
+.actions .danger { color: #b01628 }
+.roster p:empty { display: none }
+.notice { margin-top: 14px; padding: 12px 15px; background: #ffecbc; color: #60420d; border-radius: 12px }
 .reveal { text-align: center; align-content: center; padding-block: 44px }
 .reveal img { margin-bottom: 12px }
 .reveal label { text-align: start }

@@ -33,13 +33,14 @@
       <div class="paper">
         <img class="santa" src="assets/santa.svg" alt="">
         <h1>سيكرت سانتا</h1>
-        <p>هلا بيك! اكتب كلمة السر المشتركة حتى تدخل.</p>
+        <p>هلا بيك! اكتب كلمة السر حتى تدخل.</p>
         <form method="post" id="login-form">
           <div class="password">
             <svg aria-hidden="true"><use href="#lock"/></svg>
-            <input type="password" id="password" dir="auto" aria-label="كلمة السر المشتركة" placeholder="كلمة السر المشتركة" autocomplete="current-password" required>
+            <input type="password" id="password" dir="auto" aria-label="كلمة السر" placeholder="كلمة السر" autocomplete="current-password" required>
             <button type="button" aria-label="إظهار كلمة السر" id="toggle-password"><svg aria-hidden="true"><use href="#eye"/></svg></button>
           </div>
+          <label class="check"><input type="checkbox" id="as-coordinator">آني المنظّم</label>
           <button class="primary">يلا ندخل <svg aria-hidden="true"><use href="#arrow"/></svg></button>
           <p class="error" role="alert" id="login-error"></p>
         </form>
@@ -51,21 +52,26 @@
     <section class="workshop" id="workshop" hidden>
       <header>
         <h1><img src="assets/gift.svg" alt="">سيكرت سانتا</h1>
-        <button class="exit" id="exit">تسجيل الخروج</button>
+        <div class="actions">
+          <button class="exit" id="open-settings" hidden>الإعدادات</button>
+          <button class="exit" id="exit">تسجيل الخروج</button>
+        </div>
       </header>
+      <p class="banner" id="event" hidden></p>
       <p class="banner" id="demo" hidden><strong>هاي قرعة تجريبية.</strong> الأسماء وهمية وما راح ينحفظ شي.</p>
       <p role="alert" class="error" id="work-error"></p>
       <div class="panels" id="open" hidden>
         <div class="paper">
           <h2>سجّل بالقرعة</h2>
           <p>كل مكتب إله قرعته. <span id="registration-hint">من تسجّل، احفظ رمزك الخاص حتى تشوف منو طلعلك.</span></p>
+          <p id="registration-closed" class="notice" hidden></p>
           <form method="post" id="register">
             <label>الاسم<input name="name" autocomplete="name" placeholder="الاسم الكامل" dir="auto" required maxlength="80" pattern=".*\S.*"></label>
             <fieldset>
               <legend>المكتب</legend>
-              <label><input type="radio" name="office" value="اليرموك" required><span>اليرموك</span></label>
-              <label><input type="radio" name="office" value="العرصات"><span>العرصات</span></label>
+              <div class="options" id="office-options"></div>
             </fieldset>
+            <label>شنو تحب؟ (اختياري)<input name="wish" autocomplete="off" placeholder="مثلاً: قهوة، كتب، ألعاب" dir="auto" maxlength="200"></label>
             <button class="primary">أضف للقرعة <svg aria-hidden="true"><use href="#arrow"/></svg></button>
             <p class="error" id="register-error" role="alert"></p>
             <p id="success" role="status"></p>
@@ -74,8 +80,17 @@
         <div class="paper roster">
           <div class="row"><h2>قائمة المشاركين <span id="count"></span></h2><button id="refresh-list" aria-label="تحديث قائمة المشاركين" title="تحديث قائمة المشاركين"><svg aria-hidden="true"><use href="#refresh"/></svg></button></div>
           <div id="office-counts"></div>
+          <div id="tools" hidden>
+            <div class="actions">
+              <button id="toggle-registration" type="button"></button>
+              <button id="copy-list" type="button">انسخ القائمة للگروب</button>
+            </div>
+            <p id="tools-status" role="status"></p>
+            <p id="checked-count"></p>
+          </div>
           <ul id="people" aria-label="المشاركين"></ul>
           <p id="hint" role="status"></p>
+          <p id="coordinator-only" hidden>بس المنظّم يگدر يسوّي القرعة.</p>
           <button class="primary" id="draw"><svg aria-hidden="true"><use href="#shuffle"/></svg>سوّي القرعة</button>
         </div>
       </div>
@@ -86,6 +101,7 @@
             <h2>طلعت النتيجة!</h2>
             <p id="lookup-hint"></p>
             <form method="post" id="reveal">
+              <label id="saved-label" hidden>الرموز المحفوظة<select name="saved"></select></label>
               <label id="code-label">رمزك الخاص<input type="password" name="code" dir="ltr" autocomplete="one-time-code" required maxlength="32" spellcheck="false"></label>
               <button class="primary">منو طلعلي؟ <svg aria-hidden="true"><use href="#arrow"/></svg></button>
               <p class="error" id="reveal-error" role="alert"></p>
@@ -93,13 +109,24 @@
             <button id="forget-code" type="button" hidden>امسح الرمز من هالمتصفّح</button>
           </div>
           <div id="match" hidden aria-live="polite">
-            <p>هديّتك تروح لـ</p>
+            <p id="giver"></p>
             <h2 id="recipient" dir="auto"></h2>
             <p id="office"></p>
+            <p id="wish-box" hidden>يحب: <strong id="wish"></strong></p>
             <p>خلّيها سر بيناتنا لحد يوم تبادل الهدايا!</p>
             <button id="hide" class="primary">خبّي الاسم</button>
           </div>
           <button id="again" class="example" hidden><svg aria-hidden="true"><use href="#refresh"/></svg>جرّب مرّة ثانية</button>
+        </div>
+        <div class="paper roster" id="follow-up" hidden>
+          <div class="row"><h2>متابعة المنظّم</h2><button id="refresh-results" aria-label="تحديث المتابعة" title="تحديث المتابعة"><svg aria-hidden="true"><use href="#refresh"/></svg></button></div>
+          <p id="results-hint"></p>
+          <ul id="results-list" aria-label="منو شاف النتيجة"></ul>
+          <div class="actions">
+            <button id="copy-unseen" type="button">انسخ اللي ما شافوا</button>
+            <button id="cancel-draw" type="button" class="danger">إلغاء القرعة</button>
+          </div>
+          <p id="results-status" role="status"></p>
         </div>
       </div>
     </section>
@@ -107,23 +134,60 @@
 
   <dialog id="confirm" class="paper" aria-labelledby="confirm-title" aria-describedby="draw-warning confirm-text">
     <h2 id="confirm-title"></h2>
-    <p id="draw-warning" hidden><strong>انتبه، القرعة نهائية!</strong> بعد التأكيد، ينسدّ التسجيل وما راح تگدر تغيّر الأسماء أو تعيد القرعة.</p>
+    <p id="draw-warning" hidden><strong>انتبه قبل ما تأكّد!</strong> بعد القرعة ينسدّ التسجيل وكل واحد يگدر يشوف منو طلعله. إذا لغيتها بعدين، تنمسح كل النتائج.</p>
     <p id="confirm-text"></p>
-    <form method="dialog">
-      <label id="remove-label" hidden>رمزك الخاص<input name="removeCode" type="password" dir="ltr" autocomplete="one-time-code" maxlength="32" disabled required></label>
+    <form method="dialog" id="confirm-form">
+      <label id="confirm-word" hidden>للتأكيد، اكتب: مسح<input name="confirmWord" autocomplete="off" pattern="\s*مسح\s*" disabled required></label>
       <div class="row"><button value="cancel" formnovalidate autofocus>إلغاء</button><button value="yes" class="primary" id="confirm-action"></button></div>
     </form>
   </dialog>
 
+  <dialog id="manage" class="paper" aria-labelledby="manage-title">
+    <h2 id="manage-title">تعديل مشارك</h2>
+    <form method="dialog" id="manage-form">
+      <div class="fields" id="manage-fields">
+        <label>الاسم<input name="editName" autocomplete="off" dir="auto" required maxlength="80" pattern=".*\S.*"></label>
+        <fieldset>
+          <legend>المكتب</legend>
+          <div class="options" id="editOffice-options"></div>
+        </fieldset>
+        <label>شنو يحب؟<input name="editWish" autocomplete="off" dir="auto" maxlength="200"></label>
+        <button value="save" class="primary">احفظ</button>
+        <p class="error" id="manage-error" role="alert"></p>
+      </div>
+      <div class="actions">
+        <button value="code" formnovalidate>رمز جديد</button>
+        <button value="remove" formnovalidate class="danger">احذف</button>
+        <button value="cancel" formnovalidate>إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings" class="paper" aria-labelledby="settings-title">
+    <h2 id="settings-title">الإعدادات</h2>
+    <form method="dialog" id="settings-form">
+      <label>موعد تبادل الهدايا<input type="date" name="eventDate"></label>
+      <label>الميزانية<input name="budget" autocomplete="off" placeholder="مثلاً: ٢٥ ألف دينار" dir="auto" maxlength="60"></label>
+      <label>ملاحظة للكل<textarea name="note" rows="2" dir="auto" maxlength="300"></textarea></label>
+      <label>المكاتب (كل مكتب بسطر)<textarea name="officeList" rows="3" dir="auto" required></textarea></label>
+      <button value="save" class="primary">احفظ</button>
+      <p class="error" id="settings-error" role="alert"></p>
+      <div class="actions">
+        <button value="season" formnovalidate class="danger">موسم جديد</button>
+        <button value="cancel" formnovalidate>إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="ticket" class="paper" aria-labelledby="ticket-title">
-    <h2 id="ticket-title">رمزك الخاص</h2>
+    <h2 id="ticket-title">الرمز الخاص</h2>
     <p id="ticket-name" dir="auto"></p>
     <p id="ticket-storage"></p>
-    <p>خلي نسخة بمكان آمن. أي شخص عنده الرمز يگدر يشوف منو طلعلك.</p>
+    <p>خلي نسخة بمكان آمن. أي شخص عنده الرمز يگدر يشوف النتيجة.</p>
     <code id="ticket-code" dir="ltr"></code>
     <button class="example" id="copy-code">انسخ الرمز</button>
     <p id="copy-status" role="status"></p>
-    <form method="dialog"><button class="primary">حفظت رمزي</button></form>
+    <form method="dialog"><button class="primary">حفظت الرمز</button></form>
   </dialog>
 </body>
 </html>

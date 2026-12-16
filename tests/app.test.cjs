@@ -122,14 +122,15 @@ test("a lone employee blocks the draw and an empty office is skipped", async t =
 
 test("shared password flow and live RPC boundaries", async t => {
   let loggedIn = false;
+  let role;
   let drawn = false;
   const people = [];
   const db = {
     auth: {
       onAuthStateChange() {},
       async signInWithPassword({ email, password }) {
-        assert.equal(email, "santa@example.com");
-        loggedIn = password === "test-input";
+        role = email;
+        loggedIn = password === (email === "coordinator@example.com" ? "coordinator-input" : "test-input");
         return { error: loggedIn ? null : { code: "invalid_credentials" } };
       },
       async signOut({ scope }) {
@@ -141,18 +142,19 @@ test("shared password flow and live RPC boundaries", async t => {
     async rpc(name, args) {
       assert.ok(loggedIn);
       if (name === "santa_join") {
-        assert.deepEqual(Object.keys(args).sort(), ["p_name", "p_office"]);
+        assert.deepEqual(Object.keys(args).sort(), ["p_name", "p_office", "p_wish"]);
         people.push({ id: String(people.length), name: args.p_name, office: args.p_office });
-        return { data: { workshop: { people, drawn }, code: "1234567890ABCDEF000" + people.length } };
+        return { data: { workshop: { people, drawn, coordinator: role === "coordinator@example.com" }, code: "1234567890ABCDEF000" + people.length } };
       } else if (name === "santa_confirm_draw") {
+        assert.equal(role, "coordinator@example.com");
         assert.equal(args.p_ids.join(), "0,1");
         drawn = true;
       } else if (name === "santa_my_match") {
         assert.deepEqual(Object.keys(args), ["p_code"]);
         const index = ["1234567890ABCDEF0001", "1234567890ABCDEF0002"].indexOf(args.p_code.replaceAll("-", ""));
-        return { data: index < 0 ? null : people[1 - index] };
+        return { data: index < 0 ? null : { ...people[1 - index], giver: people[index] } };
       } else assert.equal(name, "santa_workshop");
-      return { data: { people: drawn ? [] : people, drawn } };
+      return { data: { people: drawn ? [] : people, drawn, coordinator: role === "coordinator@example.com" } };
     }
   };
   const { $, submit, click, confirm, window } = openApp(t, db);
@@ -172,14 +174,34 @@ test("shared password flow and live RPC boundaries", async t => {
     await submit("register");
     assert.equal($("ticket").open, true);
     assert.equal($("ticket-code").textContent, "1234-5678-90AB-CDEF-000" + people.length);
-    assert.deepEqual(Object.values(storage), ["1234567890ABCDEF000" + people.length]);
+    assert.equal(JSON.parse(Object.values(storage)[0]).length, people.length);
     $("ticket").close();
     assert.equal($("ticket-code").textContent, "");
   }
+  assert.equal($("draw").hidden, true);
+  assert.equal($("coordinator-only").hidden, false);
+  assert.equal($("tools").hidden, true);
+  assert.equal($("people").querySelector("button, input"), null);
+  await click("exit");
+  $("as-coordinator").checked = true;
+  $("password").value = "test-input";
+  await submit("login-form");
+  assert.match($("login-error").textContent, /كلمة السر مو صحيحة/);
+  assert.equal($("as-coordinator").checked, true);
+  $("password").value = "coordinator-input";
+  await submit("login-form");
+  assert.equal($("as-coordinator").checked, false);
+  assert.equal($("draw").hidden, false);
+  assert.equal($("coordinator-only").hidden, true);
+  $("people").querySelector("button").click();
+  assert.equal($("manage").open, true);
+  $("manage").close("remove");
+  assert.equal($("confirm").open, true);
+  $("confirm").close("cancel");
   await click("draw");
   assert.equal(drawn, false);
   assert.equal($("draw-warning").hidden, false);
-  assert.match($("draw-warning").textContent, /القرعة نهائية/);
+  assert.match($("draw-warning").textContent, /تنمسح كل النتائج/);
   assert.ok($("confirm").querySelector('button[value="cancel"][autofocus]'));
   $("confirm").close("cancel");
   assert.equal(drawn, false);
@@ -191,12 +213,22 @@ test("shared password flow and live RPC boundaries", async t => {
   assert.equal($("people").children.length, 0);
   assert.equal($("reveal").elements.person, undefined);
   const code = $("reveal").elements.code;
+  const saved = $("reveal").elements.saved;
+  const pick = value => { saved.value = value; saved.dispatchEvent(new window.Event("change")); };
+  // Two people registered here: neither code may be assumed to be the viewer's.
+  assert.equal(code.value, "");
+  assert.deepEqual([...saved.options].slice(1).map(o => o.textContent), ["B — العرصات", "A — العرصات"]);
+  assert.equal($("forget-code").hidden, true);
+  pick("1234567890ABCDEF0002");
   assert.equal(code.value, "1234567890ABCDEF0002");
   assert.equal($("match").hidden, true);
   await submit("reveal");
   assert.equal($("recipient").textContent, "A");
+  assert.match($("giver").textContent, /B/);
   await click("hide");
-  assert.equal(code.value, "1234567890ABCDEF0002");
+  pick("1234567890ABCDEF0002");
+  await click("forget-code");
+  assert.equal(code.value, "1234567890ABCDEF0001");
   await click("forget-code");
   assert.equal(storage.length, 0);
   assert.equal(code.value, "");
@@ -217,11 +249,12 @@ test("shared password flow and live RPC boundaries", async t => {
   await click("exit");
   assert.equal($("recipient").textContent, "");
   assert.equal(loggedIn, false);
-  assert.deepEqual(Object.values(storage), ["1234567890ABCDEF0001"]);
+  assert.deepEqual(JSON.parse(Object.values(storage)[0]), [{ code: "1234567890ABCDEF0001", name: "A", office: "العرصات" }]);
   assert.equal(code.value, "");
 
   const reopened = openApp(t, db);
-  Object.assign(reopened.window.localStorage, storage);
+  // A bare code saved by an older version still works.
+  reopened.window.localStorage.setItem(Object.keys(storage)[0], "1234567890ABCDEF0001");
   await reopened.click("try");
   await reopened.click("draw");
   await reopened.confirm();
@@ -252,4 +285,127 @@ test("registration still displays the private code when local storage is blocked
   assert.equal($("ticket").open, true);
   assert.match($("ticket-storage").textContent, /ما سمح/);
   assert.equal($("ticket-code").textContent, "1234-5678-90AB-CDEF-0001");
+});
+
+test("coordinator tools appear only for the coordinator", async t => {
+  const calls = [];
+  const state = { coordinator: true, registration_open: true, drawn: false, people: [
+    { id: "1", name: "A", office: "اليرموك", checked: false, seen: false },
+    { id: "2", name: "B", office: "اليرموك", checked: true, seen: true }
+  ] };
+  const db = {
+    auth: { onAuthStateChange() {}, async signInWithPassword() { return {}; } },
+    async rpc(name, args) {
+      calls.push([name, args]);
+      if (name === "santa_set_registration") state.registration_open = args.p_open;
+      if (name === "santa_check") state.people[0].checked = args.p_checked;
+      if (name === "santa_confirm_draw") state.drawn = true;
+      if (name === "santa_cancel_draw") state.drawn = false;
+      if (state.reject) return { error: { message: state.reject } };
+      if (name === "santa_my_match") return { error: { message: "not_drawn" } };
+      const data = structuredClone(state);
+      return { data: name === "santa_new_code" ? { workshop: data, code: "1234567890ABCDEF0009" } : data };
+    }
+  };
+  const { $, submit, click, confirm, window } = openApp(t, db);
+  const last = () => calls.at(-1);
+  $("password").value = "x";
+  await submit("login-form");
+  assert.equal($("tools").hidden, false);
+  $("people").querySelector("input").click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual({ ...last()[1] }, { p_id: "1", p_checked: true });
+  assert.equal($("people").querySelector("input").checked, true);
+  await click("toggle-registration");
+  assert.equal(state.registration_open, false);
+  assert.equal($("register").hidden, false);
+
+  $("people").querySelector("button").click();
+  $("manage-form").elements.editName.value = " A  Fixed ";
+  $("manage-form").elements.editOffice.value = "العرصات";
+  $("manage-form").elements.editWish.value = " tea ";
+  $("manage-form").querySelector('[value="save"]').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual({ ...last()[1] }, { p_id: "1", p_name: "A Fixed", p_office: "العرصات", p_wish: "tea" });
+  $("people").querySelector("button").click();
+  $("manage").close("code");
+  await confirm();
+  assert.equal($("ticket-code").textContent, "1234-5678-90AB-CDEF-0009");
+  assert.equal(window.localStorage.length, 0);
+  $("ticket").close();
+
+  await click("draw");
+  await confirm();
+  assert.equal($("follow-up").hidden, false);
+  assert.equal($("results-list").children.length, 2);
+  $("results-list").querySelector("button").click();
+  assert.equal($("manage-fields").hidden, true);
+  $("manage").close("remove");
+  assert.match($("confirm-text").textContent, /A — اليرموك.*باقي النتائج ما تتغيّر/);
+  $("confirm").close("cancel");
+
+  await click("open-settings");
+  const settings = $("settings-form").elements;
+  assert.equal(settings.officeList.value, "اليرموك\nالعرصات");
+  settings.eventDate.value = "2026-12-30";
+  settings.budget.value = "25";
+  const save = async () => {
+    $("settings-form").querySelector('[value="save"]').click();
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  // A rejected save keeps the dialog and what was typed.
+  state.reject = "office_in_use";
+  await save();
+  assert.equal($("settings").open, true);
+  assert.equal(settings.budget.value, "25");
+  assert.match($("settings-error").textContent, /ناس مسجّلين/);
+  delete state.reject;
+  await save();
+  assert.equal($("settings").open, false);
+  assert.equal(last()[0], "santa_save_settings");
+  assert.equal(last()[1].p_date, "2026-12-30");
+  assert.equal(last()[1].p_offices.length, 2);
+  Object.assign(state, { offices: ["One"], event: { date: "2026-12-30", budget: "<b>25</b>", note: "" } });
+  await click("refresh-results");
+  assert.match($("event").textContent, /<b>25<\/b>/);
+  assert.equal($("office-options").querySelectorAll("input:checked").length, 1);
+  // An abandoned invalid field must not block the next save.
+  await click("open-settings");
+  settings.officeList.value = "";
+  await save();
+  assert.equal($("settings").open, true);
+  assert.notEqual(settings.officeList.validationMessage, "");
+  $("settings").close("cancel");
+  await click("open-settings");
+  assert.equal(settings.officeList.validationMessage, "");
+  $("settings").close("season");
+  assert.equal($("confirm-word").hidden, false);
+  assert.equal($("confirm-form").checkValidity(), false);
+  $("confirm-form").elements.confirmWord.value = "مسح";
+  $("confirm-form").elements.confirmWord.setCustomValidity("");
+  assert.equal($("confirm-form").checkValidity(), true);
+  await confirm();
+  assert.equal(last()[0], "santa_new_season");
+
+  await click("cancel-draw");
+  assert.equal($("confirm-word").hidden, true);
+  await confirm();
+  assert.equal($("open").hidden, false);
+
+  // A cancelled draw must not erase the code saved in a participant's browser.
+  state.coordinator = false;
+  state.drawn = true;
+  state.people = [];
+  const key = `secret-santa:code:${read("config.js").match(/https:[^"]+/)[0]}`;
+  window.localStorage.setItem(key, "1234567890ABCDEF0001");
+  await click("refresh-list");
+  assert.equal($("follow-up").hidden, true);
+  state.drawn = false;
+  await submit("reveal");
+  assert.match($("work-error").textContent, /انلغت/);
+  assert.equal(window.localStorage.getItem(key), "1234567890ABCDEF0001");
+  assert.equal($("open").hidden, false);
+  assert.equal($("tools").hidden, true);
+  assert.equal($("register").hidden, true);
+  assert.equal($("registration-closed").hidden, false);
 });
