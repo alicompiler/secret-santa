@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar-IQ" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c254b">
+  <title>سيكرت سانتا</title>
+  <link rel="icon" href="assets/gift.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&amp;family=Readex+Pro:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M20 12H4M10 5l-7 7 7 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8.5 16 12 10 15.5Z" fill="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24"><path d="M2 5C12 5 12 19 19 19H22M18 15l4 4-4 4M2 19Q6 19 9 15M14 9Q17 5 20 5H22M18 1l4 4-4 4"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></symbol>
+  </svg>
+
+  <div class="scenery" aria-hidden="true">
+    <div class="moon"></div>
+    <div class="stars"></div>
+    <div class="village"></div>
+    <div class="lights"></div>
+    <div class="snowflakes"></div>
+  </div>
+  <main>
+    <section class="gate" id="login">
+      <div class="paper">
+        <img class="santa" src="assets/santa.svg" alt="">
+        <h1>سيكرت سانتا</h1>
+        <p>هلا بيك! اكتب كلمة السر المشتركة حتى تدخل.</p>
+        <form method="post" id="login-form">
+          <div class="password">
+            <svg aria-hidden="true"><use href="#lock"/></svg>
+            <input type="password" id="password" dir="auto" aria-label="كلمة السر المشتركة" placeholder="كلمة السر المشتركة" autocomplete="current-password" required>
+            <button type="button" aria-label="إظهار كلمة السر" id="toggle-password"><svg aria-hidden="true"><use href="#eye"/></svg></button>
+          </div>
+          <button class="primary">يلا ندخل <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <p class="error" role="alert" id="login-error"></p>
+        </form>
+        <div class="divider"><span>أو</span></div>
+        <button class="example" id="try"><svg aria-hidden="true"><use href="#play"/></svg>جرّب القرعة</button>
+      </div>
+    </section>
+
+    <section class="workshop" id="workshop" hidden>
+      <header>
+        <h1><img src="assets/gift.svg" alt="">سيكرت سانتا</h1>
+        <button class="exit" id="exit">تسجيل الخروج</button>
+      </header>
+      <p class="banner" id="demo" hidden><strong>هاي قرعة تجريبية.</strong> الأسماء وهمية وما راح ينحفظ شي.</p>
+      <p role="alert" class="error" id="work-error"></p>
+      <div class="panels" id="open" hidden>
+        <div class="paper">
+          <h2>سجّل بالقرعة</h2>
+          <p>كل مكتب إله قرعته. <span id="registration-hint">من تسجّل، احفظ رمزك الخاص حتى تشوف منو طلعلك.</span></p>
+          <form method="post" id="register">
+            <label>الاسم<input name="name" autocomplete="name" placeholder="الاسم الكامل" dir="auto" required maxlength="80" pattern=".*\S.*"></label>
+            <fieldset>
+              <legend>المكتب</legend>
+              <label><input type="radio" name="office" value="اليرموك" required><span>اليرموك</span></label>
+              <label><input type="radio" name="office" value="العرصات"><span>العرصات</span></label>
+            </fieldset>
+            <button class="primary">أضف للقرعة <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <p class="error" id="register-error" role="alert"></p>
+            <p id="success" role="status"></p>
+          </form>
+        </div>
+        <div class="paper roster">
+          <div class="row"><h2>قائمة المشاركين <span id="count"></span></h2><button id="refresh-list" aria-label="تحديث قائمة المشاركين" title="تحديث قائمة المشاركين"><svg aria-hidden="true"><use href="#refresh"/></svg></button></div>
+          <div id="office-counts"></div>
+          <ul id="people" aria-label="المشاركين"></ul>
+          <p id="hint" role="status"></p>
+          <button class="primary" id="draw"><svg aria-hidden="true"><use href="#shuffle"/></svg>سوّي القرعة</button>
+        </div>
+      </div>
+      <div class="panels" id="complete" hidden>
+        <div class="paper reveal">
+          <img src="assets/gift.svg" width="64" height="64" alt="">
+          <div id="lookup">
+            <h2>طلعت النتيجة!</h2>
+            <p id="lookup-hint"></p>
+            <form method="post" id="reveal">
+              <label id="code-label">رمزك الخاص<input type="password" name="code" dir="ltr" autocomplete="one-time-code" required maxlength="32" spellcheck="false"></label>
+              <button class="primary">منو طلعلي؟ <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+              <p class="error" id="reveal-error" role="alert"></p>
+            </form>
+            <button id="forget-code" type="button" hidden>امسح الرمز من هالمتصفّح</button>
+          </div>
+          <div id="match" hidden aria-live="polite">
+            <p>هديّتك تروح لـ</p>
+            <h2 id="recipient" dir="auto"></h2>
+            <p id="office"></p>
+            <p>خلّيها سر بيناتنا لحد يوم تبادل الهدايا!</p>
+            <button id="hide" class="primary">خبّي الاسم</button>
+          </div>
+          <button id="again" class="example" hidden><svg aria-hidden="true"><use href="#refresh"/></svg>جرّب مرّة ثانية</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm" class="paper" aria-labelledby="confirm-title" aria-describedby="draw-warning confirm-text">
+    <h2 id="confirm-title"></h2>
+    <p id="draw-warning" hidden><strong>انتبه، القرعة نهائية!</strong> بعد التأكيد، ينسدّ التسجيل وما راح تگدر تغيّر الأسماء أو تعيد القرعة.</p>
+    <p id="confirm-text"></p>
+    <form method="dialog">
+      <label id="remove-label" hidden>رمزك الخاص<input name="removeCode" type="password" dir="ltr" autocomplete="one-time-code" maxlength="32" disabled required></label>
+      <div class="row"><button value="cancel" formnovalidate autofocus>إلغاء</button><button value="yes" class="primary" id="confirm-action"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="ticket" class="paper" aria-labelledby="ticket-title">
+    <h2 id="ticket-title">رمزك الخاص</h2>
+    <p id="ticket-name" dir="auto"></p>
+    <p id="ticket-storage"></p>
+    <p>خلي نسخة بمكان آمن. أي شخص عنده الرمز يگدر يشوف منو طلعلك.</p>
+    <code id="ticket-code" dir="ltr"></code>
+    <button class="example" id="copy-code">انسخ الرمز</button>
+    <p id="copy-status" role="status"></p>
+    <form method="dialog"><button class="primary">حفظت رمزي</button></form>
+  </dialog>
+</body>
+</html>

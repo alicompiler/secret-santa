@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="110" viewBox="0 0 480 110">
+ <defs>
+  <radialGradient id="halo"><stop stop-color="#ffdb7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffbf50" stop-opacity="0"/></radialGradient>
+  <g id="light">
+   <circle cy="13" r="34" fill="url(#halo)"/>
+   <rect x="-4.5" y="-2" width="9" height="10" rx="2" fill="#092338"/>
+   <ellipse cy="14" rx="6.2" ry="8.8"/>
+   <ellipse cx="-2" cy="12" rx="1.7" ry="3.4" fill="white" opacity=".7"/>
+  </g>
+ </defs>
+ <path d="M-10-15Q240 112 490-15" stroke="#071f30" stroke-width="3" fill="none"/>
+ <use href="#light" transform="translate(24 1) rotate(26)" fill="#ffa39c"/>
+ <use href="#light" transform="translate(78 22) rotate(18)" fill="#ffe686"/>
+ <use href="#light" transform="translate(132 37) rotate(10)" fill="#7af0d1"/>
+ <use href="#light" transform="translate(186 46) rotate(6)" fill="#ff6460"/>
+ <use href="#light" transform="translate(240 48)" fill="#ffec89"/>
+ <use href="#light" transform="translate(294 46) rotate(-7)" fill="#7af0d1"/>
+ <use href="#light" transform="translate(348 37) rotate(-10)" fill="#ff6663"/>
+ <use href="#light" transform="translate(402 22) rotate(-18)" fill="#ffdf79"/>
+ <use href="#light" transform="translate(456 1) rotate(-22)" fill="#88edd8"/>
+</svg>
